@@ -424,6 +424,30 @@ body::before{
 .ban.is-night .firefly-glow{mix-blend-mode:screen}
 .ban.is-night #rnd{background:#ffda77;color:#2f2552;box-shadow:0 4px 0 #a87929,0 8px 14px #0e112077}
 @media(prefers-reduced-motion:reduce){.ban::before,.ban .btx,.ban .bttl,.ban .gday{transition:none}}
+.banner-sky .c4{width:clamp(58px,18%,122px);left:3%;top:7%;opacity:.46;animation:cloud-wander 28s ease-in-out -8s infinite reverse}
+.ban.is-night .c4{opacity:.29}
+@media(max-width:480px){
+  .firefly-flight{top:44%}
+  .firefly-glow,.ban.is-night .firefly-glow{
+    inset:-17% -24%;
+    mix-blend-mode:normal;
+    background:radial-gradient(ellipse 50% 47% at 50% 53%,#fff4ab 0%,#ffd66d99 35%,#ffe08b33 69%,#ffe08b00 100%);
+  }
+  .firefly-flight.is-bright .firefly-glow{
+    filter:none;
+    background:radial-gradient(ellipse 50% 47% at 50% 53%,#fffac8 0%,#ffd36c 28%,#ffcf507a 56%,#ffcf5000 100%);
+  }
+}
+@media(prefers-reduced-motion:reduce){.banner-sky .c4{animation:none}}
+.firefly-button:focus{outline:0}
+.firefly-button:focus-visible .firefly-art{filter:drop-shadow(0 0 2px #17203a) drop-shadow(0 0 3px #fff3a6)}
+.firefly-glow,.firefly-flight.is-bright .firefly-glow{
+  inset:-17% -29%;
+  filter:none;
+  background:radial-gradient(ellipse 49% 43% at 50% 54%,var(--halo-hot) 4%,var(--halo-mid) 34%,var(--halo-edge) 65%,#ffdc7900 100%);
+}
+.firefly-glow{--halo-hot:#fff4ab;--halo-mid:#ffd66db0;--halo-edge:#ffe08b55}
+.firefly-flight.is-bright .firefly-glow{--halo-hot:#fffac8;--halo-mid:#ffd36cef;--halo-edge:#ffcf5060}
 </style>
 </head>
 <body>
@@ -441,9 +465,10 @@ body::before{
 
 <section id="games">
 <div id="ghd"><div id="inst" class="hide"><button class="btn" id="instb"></button></div><div class="ban"><div class="banner-sky">
-  <svg class="cld c3" aria-hidden="true" viewBox="0 0 64 32" fill="currentColor"><path d="M14 30a10 10 0 0 1 0-20 14 14 0 0 1 27-3 12 12 0 0 1 9 23z"/></svg>
-  <svg class="cld c1" aria-hidden="true" viewBox="0 0 64 32" fill="currentColor"><path d="M14 30a10 10 0 0 1 0-20 14 14 0 0 1 27-3 12 12 0 0 1 9 23z"/></svg>
-  <svg class="cld c2" aria-hidden="true" viewBox="0 0 64 32" fill="currentColor"><path d="M14 30a10 10 0 0 1 0-20 14 14 0 0 1 27-3 12 12 0 0 1 9 23z"/></svg>
+  <svg class="cld c3" aria-hidden="true" viewBox="0 0 64 32" fill="currentColor"><path d="M13 26C4 26 3 15 11 12c2-1 4-1 6 0C18 5 25 2 31 3c6 0 11 4 13 9 8-3 16 2 16 9 0 7-7 10-15 9-7 3-19 3-26-1-3 0-5-1-6-3Z"/></svg>
+  <svg class="cld c4" aria-hidden="true" viewBox="0 0 64 32" fill="currentColor"><path d="M13 26C4 26 3 15 11 12c2-1 4-1 6 0C18 5 25 2 31 3c6 0 11 4 13 9 8-3 16 2 16 9 0 7-7 10-15 9-7 3-19 3-26-1-3 0-5-1-6-3Z"/></svg>
+  <svg class="cld c1" aria-hidden="true" viewBox="0 0 64 32" fill="currentColor"><path d="M13 26C4 26 3 15 11 12c2-1 4-1 6 0C18 5 25 2 31 3c6 0 11 4 13 9 8-3 16 2 16 9 0 7-7 10-15 9-7 3-19 3-26-1-3 0-5-1-6-3Z"/></svg>
+  <svg class="cld c2" aria-hidden="true" viewBox="0 0 64 32" fill="currentColor"><path d="M13 26C4 26 3 15 11 12c2-1 4-1 6 0C18 5 25 2 31 3c6 0 11 4 13 9 8-3 16 2 16 9 0 7-7 10-15 9-7 3-19 3-26-1-3 0-5-1-6-3Z"/></svg>
   <div class="firefly-flight">
     <div class="firefly-glow"></div>
     <button type="button" class="firefly-button" aria-label="Запали світлячка"><svg aria-hidden="true" class="firefly-art" viewBox="0 0 120 120" fill="none" focusable="false">
