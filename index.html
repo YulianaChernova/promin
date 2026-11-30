@@ -317,13 +317,13 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 .b-fleet-side{display:grid;gap:6px}
 .b-fleet-side div{display:grid;justify-items:center;text-align:center;line-height:1.2;gap:2px;padding:5px 0;border:1px solid var(--control-edge);border-radius:9px;background:var(--nav-surface);font-size:clamp(9px,2.8vw,12px)}
 .b-fleet-side strong{font-size:clamp(15px,4vw,20px)}
-#bsb{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px;align-items:stretch}
+#bsb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 40px 40px;gap:6px;align-items:stretch}
 #bsb button{margin:0;min-width:0;padding:7px;font-size:14px}
 #bsb .battle-action{font-size:24px;color:white;font-weight:900}
 #bsb .battle-confirm{background:#24784c}
 #bsb .battle-cancel{background:#a62d41}
 #bsb .battle-action:disabled{opacity:.55;cursor:default}
-#b-undo{display:block;width:auto;margin:5px auto 0;font-size:14px;padding:6px 12px}
+#bsb #b-remove:disabled{opacity:.55;cursor:default}
 @media(max-width:400px){#b-board-layout.enemy .bd .x{font-size:17px}}
 .journal-history{margin-top:16px}
 .journal-history details{margin:14px 0}.journal-history summary{cursor:pointer;font-weight:700}
@@ -448,6 +448,16 @@ body::before{
 }
 .firefly-glow{--halo-hot:#fff4ab;--halo-mid:#ffd66db0;--halo-edge:#ffe08b55}
 .firefly-flight.is-bright .firefly-glow{--halo-hot:#fffac8;--halo-mid:#ffd36cef;--halo-edge:#ffcf5060}
+/* Double taps mark cells; pinch zoom and scrolling stay available. */
+html,body,#bb,#ttt,#super-grid{touch-action:manipulation}
+#bb{aspect-ratio:1;grid-template-rows:repeat(11,minmax(0,1fr))}
+#bb > *{min-width:0;min-height:0;width:100%;height:100%;line-height:1}
+#bb button.s{
+  box-shadow:inset var(--ship-left,0px) 0 #5b2fd9,
+    inset var(--ship-right,0px) 0 #5b2fd9,
+    inset 0 var(--ship-top,0px) #5b2fd9,
+    inset 0 var(--ship-bottom,0px) #5b2fd9;
+}
 </style>
 </head>
 <body>
@@ -1161,9 +1171,9 @@ function yE(){if(!YS.length)return;$('y2').classList.add('hide');$('y3').classLi
 $('ye').onclick=yE;$('yb').onclick=function(){$('y3').classList.add('hide');$('y1').classList.remove('hide');$('yt').value=''};
 /* battleship */
 var BL='АБВГДЕЖЗИК'.split(''),bsh=[],bg=[],bmk=[],bem=[],bph='set',bcur=4,bvert=false,bview='my',NEED={4:1,3:2,2:3,1:4};
-addTab('bat','Морський бій',`<div id='b1'><div class='box'><b>Розстав кораблі</b><br>Обери корабель, торкнись клітинки: він стане вправо або вниз. Кораблі не можуть торкатися. Торкнись корабля ще раз, щоб прибрати.</div><div class='sel' id='bpl'></div><div class='sel'><button id='br'></button><button id='brn'><img class="rnd-icon" src="img/ui-dice.png" alt="">Випадково</button><button id='bclr'>Скинути</button></div></div><div id='b2' class='hide'><div class='sub'>«Поле суперника»: торкнись клітинки один раз — буде крапка (промах), двічі — буде ✕ (влучив), втретє — позначка зникне. «Моє поле»: торкайся клітинки, куди стріляє суперник, і телефон підкаже, що відповісти.</div><div class='sel' id='bv'><button data-v='my' aria-pressed='true'>Моє поле</button><button data-v='en' aria-pressed='false'>Поле суперника</button></div><div class='sel hide' id='bsb'><button id='bsk' aria-pressed='false'>Позначити потоплений корабель</button><button id='b-confirm' class='battle-action battle-confirm' aria-label='Підтвердити вибір' title='Підтвердити вибір' disabled>✓</button><button id='b-cancel' class='battle-action battle-cancel' aria-label='Скасувати вибір' title='Скасувати вибір' disabled>✕</button></div></div><div class='msg' id='bm' role='status'></div><div id='b-board-layout'><div id='b-fleet-left' class='b-fleet-side hide' aria-label='Залишилося кораблів суперника'></div><div id='bb'></div><div id='b-fleet-right' class='b-fleet-side hide' aria-label='Залишилося кораблів суперника'></div></div><button id='b-undo' class='btn alt hide'>Скасувати останню позначку</button><div class='msg' id='bn'></div><p id='bgo-hint' role='status'></p><button class='btn' id='bgo' aria-describedby='bgo-hint'>Готово, починаємо бій</button><button class='btn alt hide' id='bnew'>Нова гра</button>`);
-var bEnemyShips,bSelection,bMarking;
-function bReset(){$('bgo-hint').textContent='';bEnemyShips=[];bSelection=[];bMarking=false;bDone=false;bsh=[];bg=[];bmk=[];bem=[];for(var y=0;y<10;y++){bg.push(Array(10).fill(0));bmk.push(Array(10).fill(0));bem.push(Array(10).fill(0))}}
+addTab('bat','Морський бій',`<div id='b1'><div class='box'><b>Розстав кораблі</b><br>Обери корабель, торкнись клітинки: він стане вправо або вниз. Кораблі не можуть торкатися. Торкнись корабля ще раз, щоб прибрати.</div><div class='sel' id='bpl'></div><div class='sel'><button id='br'></button><button id='brn'><img class="rnd-icon" src="img/ui-dice.png" alt="">Випадково</button><button id='bclr'>Скинути</button></div></div><div id='b2' class='hide'><div class='sub'>«Поле суперника»: торкнись клітинки один раз — буде крапка (промах), двічі — буде ✕ (влучив), втретє — позначка зникне. «Моє поле»: торкайся клітинки, куди стріляє суперник, і телефон підкаже, що відповісти.</div><div class='sel' id='bv'><button data-v='my' aria-pressed='true'>Моє поле</button><button data-v='en' aria-pressed='false'>Поле суперника</button></div><div class='sel hide' id='bsb'><button id='bsk' aria-pressed='false'>Позначити потоплений корабель</button><button id='b-remove' aria-pressed='false' disabled>Зняти позначку корабля</button><button id='b-confirm' class='battle-action battle-confirm' aria-label='Підтвердити вибір' title='Підтвердити вибір' disabled>✓</button><button id='b-cancel' class='battle-action battle-cancel' aria-label='Скасувати вибір' title='Скасувати вибір' disabled>✕</button></div></div><div class='msg' id='bm' role='status'></div><div id='b-board-layout'><div id='b-fleet-left' class='b-fleet-side hide' aria-label='Залишилося кораблів суперника'></div><div id='bb'></div><div id='b-fleet-right' class='b-fleet-side hide' aria-label='Залишилося кораблів суперника'></div></div><div class='msg' id='bn'></div><p id='bgo-hint' role='status'></p><button class='btn' id='bgo' aria-describedby='bgo-hint'>Готово, починаємо бій</button><button class='btn alt hide' id='bnew'>Нова гра</button>`);
+var bEnemyShips,bSelection,bMarking,bRemoving,bRemoveSelection;
+function bReset(){$('bgo-hint').textContent='';bEnemyShips=[];bSelection=[];bMarking=false;bRemoving=false;bRemoveSelection=new Set();bDone=false;bsh=[];bg=[];bmk=[];bem=[];for(var y=0;y<10;y++){bg.push(Array(10).fill(0));bmk.push(Array(10).fill(0));bem.push(Array(10).fill(0))}}
 function bLeft(l){return NEED[l]-bsh.filter(function(s){return s&&s.len===l}).length}
 function bCells(y,x,l,v){var a=[];for(var k=0;k<l;k++)a.push(v?[y+k,x]:[y,x+k]);return a}
 function bOK(cs){return cs.every(function(c){var y=c[0],x=c[1];if(y<0||y>9||x<0||x>9)return false;for(var j=y-1;j<=y+1;j++)for(var i=x-1;i<=x+1;i++)if(j>=0&&j<10&&i>=0&&i<10&&bg[j][i])return false;return true})}
@@ -1173,7 +1183,7 @@ function bSunk(id){return bsh[id-1].cells.every(function(c){return bmk[c[0]][c[1
 function bRand(){[4,3,3,2,2,2,1,1,1,1].forEach(function(l){for(var t=0;t<300;t++){var v=Math.random()<.5,y=Math.floor(Math.random()*10),x=Math.floor(Math.random()*10),cs=bCells(y,x,l,v);if(bOK(cs)){bPut(cs,l);break}}});return bsh.length===10}
 function bTap(y,x){
 if(bph==='set'){var id=bg[y][x];if(id){bsh[id-1].cells.forEach(function(c){bg[c[0]][c[1]]=0});bsh[id-1]=null;bMsg('')}else if(bLeft(bcur)>0){var cs=bCells(y,x,bcur,bvert);if(bOK(cs)){bPut(cs,bcur);bMsg('');if(!bLeft(bcur))[4,3,2,1].some(function(l){if(bLeft(l)>0){bcur=l;return true}})}else bMsg('Тут не можна: кораблі не повинні торкатися й виходити за поле.')}bR();return}
-if(bview==='en'){if(bMarking){bSelectHit(y,x);return}if(bEnemyShipAt(y,x)){bMsg('Корабель уже позначено. Щоб змінити останню позначку, скасуй її.');return}bem[y][x]=(bem[y][x]+1)%3;bMsg(bem[y][x]===2?'Влучив! Став ✕ і ходи ще раз.':bem[y][x]===1?'Промах. Тепер ходить суперник.':'');bR();return}
+if(bview==='en'){if(bRemoving){bSelectRemovedShip(y,x);return}if(bMarking){bSelectHit(y,x);return}if(bEnemyShipAt(y,x)){bMsg('Корабель уже позначено. Щоб зняти контур, натисни «Зняти позначку корабля».');return}bem[y][x]=(bem[y][x]+1)%3;bMsg(bem[y][x]===2?'Влучив! Став ✕ і ходи ще раз.':bem[y][x]===1?'Промах. Тепер ходить суперник.':'');bR();return}
 if(bmk[y][x]){bmk[y][x]=0;bMsg('Позначку прибрано.')}else{var i2=bg[y][x];if(!i2){bmk[y][x]=1;bMsg('Скажи: «Промах!»')}else{bmk[y][x]=2;if(bSunk(i2)){var lf=bsh.filter(function(s,i){return s&&!bSunk(i+1)}).length;bMsg(lf?'Скажи: «Потопив!»':'Усі твої кораблі потоплено. Гра була чудова!')}else bMsg('Скажи: «Поранив!»')}}bR()}
 function bEnemyShipAt(y,x){
   return bEnemyShips.find(function(ship){return ship.some(function(cell){return cell[0]===y&&cell[1]===x})});
@@ -1229,9 +1239,10 @@ function bDrawFleet(visible){
     }).join('');
   });
   $('bsk').setAttribute('aria-pressed',bMarking);
-  $('b-confirm').disabled=!bMarking||!bSelection.length;
-  $('b-cancel').disabled=!bMarking;
-  $('b-undo').classList.toggle('hide',!visible||!bEnemyShips.length||bMarking);
+  $('b-remove').setAttribute('aria-pressed',bRemoving);
+  $('b-remove').disabled=!bEnemyShips.length;
+  $('b-confirm').disabled=bRemoving?!bRemoveSelection.size:!bMarking||!bSelection.length;
+  $('b-cancel').disabled=!bMarking&&!bRemoving;
 }
 function bDrawCell(y,x,my,set){
   var button=document.createElement('button');
@@ -1242,13 +1253,13 @@ function bDrawCell(y,x,my,set){
     var edges=[['Top',-1,0],['Bottom',1,0],['Left',0,-1],['Right',0,1]];
     edges.forEach(function(edge){
       if(!ship.some(function(c){return c[0]===y+edge[1]&&c[1]===x+edge[2]}))
-        button.style['border'+edge[0]]='3px solid #5b2fd9';
+        button.style.setProperty('--ship-'+edge[0].toLowerCase(),edge[1]+edge[2]<0?'2px':'-2px');
     });
   }
   var mark=my?(set?0:bmk[y][x]):bem[y][x];
   if(mark){button.textContent=mark===1?'•':'✕';button.classList.add(mark===1?'m':'x')}
-  var selected=!my&&bSelection.some(function(c){return c[0]===y&&c[1]===x});
-  if(!my&&bMarking)button.setAttribute('aria-pressed',selected);
+  var selected=!my&&(bRemoving?bRemoveSelection.has(ship):bSelection.some(function(c){return c[0]===y&&c[1]===x}));
+  if(!my&&(bMarking||bRemoving))button.setAttribute('aria-pressed',selected);
   if(selected)button.classList.add('selected');
   button.setAttribute('aria-label',BL[x]+(y+1)+(ship?(my?', корабель':', потоплений корабель'):'')+(mark===1?', промах':mark===2?', влучання':''));
   button.dataset.cell=y+'-'+x;
@@ -1299,7 +1310,7 @@ function bR(){
     else if(bEnemyShips.length===10){bDone=true;bEnd(true)}
   }
 }
-pick('bv',function(b){bview=b.dataset.v;bMsg(bMarking&&bview==='en'?'Вибери клітинки з ✕ і натисни зелену галочку.':'');bR()});
+pick('bv',function(b){bview=b.dataset.v;bMsg(bview!=='en'?'':bRemoving?'Торкнись позначених кораблів і натисни зелену галочку.':bMarking?'Вибери клітинки з ✕ і натисни зелену галочку.':'');bR()});
 $('br').onclick=function(){bvert=!bvert;bR()};
 $('bclr').onclick=function(){bReset();bcur=4;bMsg('');bR()};
 $('brn').onclick=function(){do{bReset()}while(!bRand());bcur=4;bMsg('');bR()};
@@ -1437,26 +1448,49 @@ window.addEventListener('online',fbFlush);fbFlush();fbUI();
 /* v7 additions */
 var Tn=null,bDone=false,dfp=null;
 function bEnd(w){var o=$('bres');o.innerHTML=w?"<svg class='flag' viewBox='0 0 3 2' width='150'><rect width='3' height='1' fill='#0057b7'/><rect y='1' width='3' height='1' fill='#ffd700'/></svg><h2>Вітаю!</h2><p>Ти потопив(ла) усі кораблі суперника!</p>":"<div style='font-size:90px'>😿</div><h2>Не засмучуйся!</h2><p>Наступного разу обов’язково пощастить.</p>";var b=document.createElement('button');b.className='btn big';b.textContent='🔄 Нова гра';b.onclick=function(){$('bnew').click()};o.appendChild(b);var c=document.createElement('button');c.className='btn alt';c.textContent='Переглянути поле';c.onclick=function(){o.classList.add('hide')};o.appendChild(c);o.classList.remove('hide');$('bnew').classList.add('pulse');if(w)boom()}
+function bSelectRemovedShip(y,x){
+  var ship=bEnemyShipAt(y,x);
+  if(!ship){bMsg('Торкнись будь-якої клітинки корабля з контуром.');return}
+  if(bRemoveSelection.has(ship))bRemoveSelection.delete(ship);
+  else bRemoveSelection.add(ship);
+  bMsg('Вибрано кораблів: '+bRemoveSelection.size+'. Натисни зелену галочку, щоб зняти позначки.');
+  bR();
+}
 $('bsk').onclick=function(){
   if(bMarking)return;
+  bRemoving=false;
+  bRemoveSelection.clear();
   bMarking=true;
   bMsg('Вибери клітинки корабля з ✕, потім натисни зелену галочку.');
   bR();
 };
-$('b-confirm').onclick=function(){if(bMarking)bConfirmShip()};
+$('b-remove').onclick=function(){
+  if(bRemoving||!bEnemyShips.length)return;
+  bMarking=false;
+  bSelection=[];
+  bRemoving=true;
+  bMsg('Торкнись будь-якої клітинки кожного корабля, позначку якого хочеш зняти. Потім натисни зелену галочку.');
+  bR();
+};
+$('b-confirm').onclick=function(){
+  if(bMarking){bConfirmShip();return}
+  if(!bRemoving||!bRemoveSelection.size)return;
+  if(bEnemyShips.length===10)bDone=false;
+  bEnemyShips=bEnemyShips.filter(function(ship){return !bRemoveSelection.has(ship)});
+  bRemoving=false;
+  bRemoveSelection.clear();
+  bMsg('Контури знято. Позначки влучань залишилися.');
+  bR();
+};
 $('b-cancel').onclick=function(){
+  var previous=bRemoving?'b-remove':'bsk';
+  bRemoving=false;
+  bRemoveSelection.clear();
   bMarking=false;
   bSelection=[];
   bMsg('Вибір скасовано.');
   bR();
-  $('bsk').focus({preventScroll:true});
-};
-$('b-undo').onclick=function(){
-  if(!bEnemyShips.length)return;
-  if(bEnemyShips.length===10)bDone=false;
-  bEnemyShips.pop();
-  bMsg('Останню позначку скасовано. Влучання залишилися.');
-  bR();
+  $(previous).focus({preventScroll:true});
 };
 $('tkp').onclick=function(){if(Tov)return;if(Tt){tzPause();$('tkp').textContent='▶ Продовжити'}else if(Tb.length){tzSpeed();$('tkp').textContent='⏸ Пауза'}};
 function cpy(t,b){if(!t)return;var done=function(){var o=b.textContent;b.textContent='Скопійовано ✓';setTimeout(function(){b.textContent=o},1500)};try{navigator.clipboard.writeText(t).then(done,function(){})}catch(e){}}
