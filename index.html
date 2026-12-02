@@ -458,6 +458,9 @@ html,body,#bb,#ttt,#super-grid{touch-action:manipulation}
     inset 0 var(--ship-top,0px) #5b2fd9,
     inset 0 var(--ship-bottom,0px) #5b2fd9;
 }
+.ttt-settings{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:14px}
+.ttt-settings label{flex:1 1 130px;font-size:15px;font-weight:700}
+.ttt-settings select{display:block;width:100%;min-height:44px;margin-top:4px;padding:7px;border:1px solid var(--control-edge);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit}
 </style>
 </head>
 <body>
@@ -509,6 +512,10 @@ html,body,#bb,#ttt,#super-grid{touch-action:manipulation}
 <div id="hub" class="tiles"></div><div id="gbar" class="hide"><h2 id="gtitle" tabindex="-1"></h2><button class="btn alt" id="gback">← До списку ігор</button></div>
 <div id="tttBox" class="hide">
 <div class="sel" id="ttt-mode" aria-label="Режим гри"><button data-mode="classic" aria-pressed="true">Класичні</button><button data-mode="super" aria-pressed="false">Супер</button></div>
+<div class="ttt-settings">
+  <label>Суперник<select id="ttt-opponent"><option value="human">Грати вдвох</option><option value="bot">Грати з ботом</option></select></label>
+  <label id="ttt-sign-label" class="hide">Твій знак<select id="ttt-sign"><option value="X">X · перший хід</option><option value="O">O · другий хід</option></select></label>
+</div>
 <div id="ttt-classic">
 <div class="msg" id="tm" aria-live="polite"></div>
 <div id="ttt"></div>
@@ -581,17 +588,146 @@ document.querySelectorAll("nav button").forEach(function(x){x.setAttribute("aria
 stopB();aPause();gHome();$('sosb').setAttribute('aria-pressed','false');$('fbb').setAttribute('aria-pressed','false')}});
 
 /* tic-tac-toe */
+var tttBotTimer,tttSuperMode=false;
+function tttOther(mark){return mark==='X'?'O':'X'}
+function tttBotTurn(mark){return $('ttt-opponent').value==='bot'&&mark!==$('ttt-sign').value}
+function tttTurnLabel(mark){
+  if($('ttt-opponent').value!=='bot')return 'Ходить '+mark;
+  return tttBotTurn(mark)?'Хід бота · '+mark:'Твій хід · '+mark;
+}
+function tttWinNote(winner){
+  if($('ttt-opponent').value==='bot')return tttBotTurn(winner)?'Гарна гра! Хочеш спробувати ще раз?':'Чудова гра! Хочеш зіграти ще?';
+  return tttOther(winner)+', гарна гра! Зіграємо ще?';
+}
+function tttClassicValue(board,mark,bot,depth){
+  var line=superLine(board);
+  if(line)return board[line[0]]===bot?10-depth:depth-10;
+  if(board.every(Boolean))return 0;
+  var best=mark===bot?-Infinity:Infinity;
+  board.forEach(function(cell,index){
+    if(cell)return;
+    board[index]=mark;
+    var score=tttClassicValue(board,tttOther(mark),bot,depth+1);
+    board[index]='';
+    best=mark===bot?Math.max(best,score):Math.min(best,score);
+  });
+  return best;
+}
+function tttClassicChoice(board,mark){
+  var best=-Infinity,choice;
+  [4,0,2,6,8,1,3,5,7].forEach(function(index){
+    if(board[index])return;
+    board[index]=mark;
+    var score=tttClassicValue(board,tttOther(mark),mark,1);
+    board[index]='';
+    if(score>best){best=score;choice=index}
+  });
+  return choice;
+}
+function tttSuperChoice(boards,states,target,mark){
+  var rival=tttOther(mark),best=-Infinity,choice;
+  boards.forEach(function(cells,board){
+    if(states[board]||(target!==null&&target!==board))return;
+    cells.forEach(function(value,cell){
+      if(value)return;
+      cells[cell]=mark;
+      var localWin=Boolean(superLine(cells));
+      if(localWin)states[board]=mark;
+      else if(cells.every(Boolean))states[board]='draw';
+      var score=localWin?45:0;
+      if(superLine(states))score+=10000;
+      if(states.every(Boolean)){
+        var lead=states.filter(function(x){return x===mark}).length-states.filter(function(x){return x===rival}).length;
+        score+=Math.sign(lead)*5000;
+      }else{
+        var targetBoard=states[cell]?null:cell;
+        boards.forEach(function(reply,where){
+          if(states[where]||(targetBoard!==null&&where!==targetBoard))return;
+          reply.forEach(function(replyValue,position){
+            if(replyValue)return;
+            reply[position]=rival;
+            if(superLine(reply)){
+              states[where]=rival;
+              score-=superLine(states)?2000:18;
+              states[where]='';
+            }
+            reply[position]='';
+          });
+        });
+        if(targetBoard===null)score-=8;
+      }
+      score+=(cell===4?4:cell%2===0?2:0)+(board===4?3:0);
+      states[board]='';
+      cells[cell]='';
+      if(score>best){best=score;choice=[board,cell]}
+    });
+  });
+  return choice;
+}
+function tttBotSchedule(){
+  clearTimeout(tttBotTimer);
+  if(!$('tttBox').getClientRects().length)return;
+  if(tttSuperMode?superOver||!tttBotTurn(superTurn):over||!tttBotTurn(turn))return;
+  tttBotTimer=setTimeout(function(){
+    if(!$('tttBox').getClientRects().length)return;
+    if(tttSuperMode){
+      var move=tttSuperChoice(superBoards,superStates,superTarget,superTurn);
+      if(move)superMove(move[0],move[1]);
+    }else{
+      var index=tttClassicChoice(bd,turn);
+      if(index!==undefined)tMove(index);
+    }
+  },320);
+}
 var bd,turn,over;
 var L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-function tNew(){bd=Array(9).fill("");turn="X";over=false;$("tm").className="msg";$("ttt-note").classList.add("hide");var g=$("ttt");g.innerHTML="";
-for(var i=0;i<9;i++){(function(i){var b=document.createElement("button");b.setAttribute("aria-label","Клітинка "+(i+1));
-b.onclick=function(){if(over||bd[i])return;bd[i]=turn;b.textContent=turn;b.classList.add(turn==="X"?"mark-x":"mark-o");b.setAttribute("aria-label","Клітинка "+(i+1)+": "+turn);
-var w=L.filter(function(l){return bd[l[0]]&&bd[l[0]]===bd[l[1]]&&bd[l[1]]===bd[l[2]]})[0];
-if(w){over=true;$("tm").textContent="Перемога "+turn+"!";$("tm").className="msg trophy";$("ttt-note").textContent=(turn==="X"?"O":"X")+", гарна гра! У тебе ще буде шанс на реванш.";$("ttt-note").classList.remove("hide");win(w);return}
-if(bd.every(Boolean)){over=true;$("tm").textContent="Нічия";return}
-turn=turn==="X"?"O":"X";$("tm").textContent="Ходить "+turn};g.appendChild(b)})(i)}
-$("tm").textContent="Ходить X"}
-$("ttt-restart").onclick=tNew;tNew();
+function tNew(){
+  bd=Array(9).fill('');
+  turn='X';
+  over=false;
+  $('tm').className='msg';
+  $('ttt-note').classList.add('hide');
+  var grid=$('ttt');
+  grid.replaceChildren();
+  bd.forEach(function(_,i){
+    var button=document.createElement('button');
+    button.type='button';
+    button.setAttribute('aria-label','Клітинка '+(i+1));
+    button.onclick=function(){if(!tttBotTurn(turn))tMove(i)};
+    grid.appendChild(button);
+  });
+  tRefresh();
+  tttBotSchedule();
+}
+function tRefresh(){
+  for(var i=0;i<9;i++)$('ttt').children[i].disabled=over||tttBotTurn(turn);
+  if(!over)$('tm').textContent=tttTurnLabel(turn);
+}
+function tMove(i){
+  if(over||bd[i])return;
+  bd[i]=turn;
+  var button=$('ttt').children[i];
+  button.textContent=turn;
+  button.classList.add(turn==='X'?'mark-x':'mark-o');
+  button.setAttribute('aria-label','Клітинка '+(i+1)+': '+turn);
+  var line=superLine(bd);
+  if(line){
+    over=true;
+    $('tm').textContent='Перемога '+turn+'!';
+    $('tm').className='msg trophy';
+    $('ttt-note').textContent=tttWinNote(turn);
+    $('ttt-note').classList.remove('hide');
+    win(line);
+  }else if(bd.every(Boolean)){
+    over=true;
+    $('tm').textContent='Нічия';
+  }else turn=tttOther(turn);
+  tRefresh();
+  tttBotSchedule();
+}
+$('ttt-restart').onclick=tNew;
+tNew();
+
 function win(w){var g=$('ttt'),a=g.children[w[0]],c=g.children[w[2]];w.forEach(function(i){g.children[i].classList.add('win')});var x1=a.offsetLeft+a.offsetWidth/2,y1=a.offsetTop+a.offsetHeight/2,dx=c.offsetLeft+c.offsetWidth/2-x1,dy=c.offsetTop+c.offsetHeight/2-y1,len=Math.sqrt(dx*dx+dy*dy),e=a.offsetWidth*.35,l=document.createElement('div');l.className='sl';l.style.left=(x1-dx/len*e)+'px';l.style.top=(y1-dy/len*e-3)+'px';l.style.width=(len+2*e)+'px';l.style.transform='rotate('+Math.atan2(dy,dx)+'rad)';g.appendChild(l);tConfetti();try{if(navigator.vibrate)navigator.vibrate([80,40,80])}catch(x){}}
 function tConfetti(){
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -627,6 +763,7 @@ function superNew(){
   $('super-status').className='msg';
   $('super-note').classList.add('hide');
   superRender();
+  tttBotSchedule();
 }
 function superAvailable(board){
   return !superOver&&!superStates[board]&&(superTarget===null||superTarget===board);
@@ -646,7 +783,7 @@ function superMove(board,cell){
     if(winner){
       $('super-status').textContent='Перемога '+winner+'!';
       $('super-status').className='msg trophy';
-      $('super-note').textContent=(winner==='X'?'O':'X')+', гарна гра! Зіграємо ще?';
+      $('super-note').textContent=tttWinNote(winner);
       $('super-note').classList.remove('hide');
       tConfetti();
     }else $('super-status').textContent='Нічия!';
@@ -654,12 +791,13 @@ function superMove(board,cell){
     superTarget=superStates[cell]?null:cell;
     superTurn=superTurn==='X'?'O':'X';
   }
-  superRender(true);
+  superRender(!tttBotTurn(superTurn)||superOver);
+  tttBotSchedule();
 }
 function superRender(restoreFocus){
   var root=$('super-grid'),nextFocus=null;
   root.replaceChildren();
-  if(!superOver)$('super-status').textContent='Ходить '+superTurn+' · '+(superTarget===null?'Обери будь-яке відкрите поле.':'Поле '+(superTarget+1)+' підсвічено.');
+  if(!superOver)$('super-status').textContent=tttTurnLabel(superTurn)+(tttBotTurn(superTurn)?'':' · '+(superTarget===null?'Обери будь-яке відкрите поле.':'Поле '+(superTarget+1)+' підсвічено.'));
   var winningLine=superLine(superStates)||[];
   superBoards.forEach(function(cells,board){
     var panel=document.createElement('div'),state=superStates[board],available=superAvailable(board);
@@ -674,7 +812,7 @@ function superRender(restoreFocus){
       button.textContent=mark;
       if(mark)button.className=mark==='X'?'mark-x':'mark-o';
       button.setAttribute('aria-label','Поле '+(board+1)+', клітинка '+(cell+1)+(mark?': '+mark:''));
-      button.disabled=!available||Boolean(mark);
+      button.disabled=!available||Boolean(mark)||tttBotTurn(superTurn);
       button.onclick=function(){superMove(board,cell)};
       if(!button.disabled&&!nextFocus)nextFocus=button;
       panel.appendChild(button);
@@ -691,11 +829,17 @@ function superRender(restoreFocus){
   if(restoreFocus)(nextFocus||$('super-restart')).focus({preventScroll:true});
 }
 pick('ttt-mode',function(button){
-  var isSuper=button.dataset.mode==='super';
+  var isSuper=tttSuperMode=button.dataset.mode==='super';
   $('ttt-classic').classList.toggle('hide',isSuper);
   $('ttt-super').classList.toggle('hide',!isSuper);
+  tttBotSchedule();
 });
 $('super-restart').onclick=superNew;
+$('ttt-opponent').onchange=$('ttt-sign').onchange=function(){
+  $('ttt-sign-label').classList.toggle('hide',$('ttt-opponent').value!=='bot');
+  tNew();
+  superNew();
+};
 superNew();
 function boom(){if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;var f=document.createElement('div');f.className='fw';var C=['#ffd166','#ef476f','#06d6a0','#118ab2','#ff9f1c','#c77dff'];for(var k=0;k<3;k++){var bx=innerWidth*(.2+Math.random()*.6),by=innerHeight*(.15+Math.random()*.4),cl=C[Math.floor(Math.random()*C.length)];for(var j=0;j<28;j++){var p=document.createElement('i'),an=j/28*6.2832,d=70+Math.random()*70;p.style.left=bx+'px';p.style.top=by+'px';p.style.background=k%2?cl:C[j%C.length];p.style.setProperty('--dx',Math.cos(an)*d+'px');p.style.setProperty('--dy',Math.sin(an)*d+'px');p.style.animationDelay=(k*.25)+'s';f.appendChild(p)}}document.body.appendChild(f);setTimeout(function(){f.remove()},2200)}
 
@@ -1372,7 +1516,7 @@ pR();
 /* hub */
 var GI=['tttBox','memBox','alias','su','cz','who','bat','tet','pet2'],GM=[['tttBox','❌⭕','Хрестики-нулики'],['memBox','🧠','Пам’ять'],['alias','⏱️','Аліас'],['su','🔢','Судоку'],['cz','🔐','Шифр'],['who','🎭','Хто я?'],['bat','🚢','Морський бій'],['tet','🧱','Тетріс',tzNew],['pet2','🐾','Тамагочі',pR]];
 function gHome(){GI.forEach(function(i){$(i).classList.add('hide')});$('hub').classList.remove('hide');$('ghd').classList.remove('hide');$('gbar').classList.add('hide');aPause();tzPause()}
-function gOpen(i){var game=GM.find(function(g){return g[0]===i});$('hub').classList.add('hide');$('ghd').classList.add('hide');$(i).classList.remove('hide');$('gbar').classList.remove('hide');$('gtitle').textContent=game[2];window.scrollTo(0,0);$('gtitle').focus({preventScroll:true})}
+function gOpen(i){var game=GM.find(function(g){return g[0]===i});$('hub').classList.add('hide');$('ghd').classList.add('hide');$(i).classList.remove('hide');$('gbar').classList.remove('hide');$('gtitle').textContent=game[2];window.scrollTo(0,0);$('gtitle').focus({preventScroll:true});tttBotSchedule()}
 ['alias','su','cz','who','bat','tet','pet2'].forEach(function(i){$('games').appendChild($(i))});
 var TI={tttBox:'t-ttt',memBox:'t-mem',alias:'t-alias',su:'t-sudoku',cz:'t-cipher',who:'t-who',bat:'t-battle',tet:'t-tetris',pet2:'t-pet'};
 GM.forEach(function(g){var b=document.createElement('button');b.className='tile';b.innerHTML='<img src="img/'+TI[g[0]]+'.png" alt=""><span>'+g[2]+'</span>';b.onclick=function(){gOpen(g[0]);if(g[3])g[3]()};$('hub').appendChild(b)});
